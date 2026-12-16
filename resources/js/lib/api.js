@@ -118,13 +118,16 @@ export async function apiUpload(path, formData) {
 export function formatTime(iso, withSeconds = false) {
     if (!iso) return '—';
     try {
-        return new Intl.DateTimeFormat('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-            ...(withSeconds ? { second: '2-digit' } : {}),
-        }).format(new Date(iso));
+        return (
+            new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                day: '2-digit',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                ...(withSeconds ? { second: '2-digit' } : {}),
+            }).format(new Date(iso)) + ' WIB'
+        );
     } catch {
         return iso;
     }
@@ -134,6 +137,7 @@ export function formatShortHour(iso) {
     if (!iso) return '';
     try {
         return new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Jakarta',
             hour: '2-digit',
             minute: '2-digit',
         }).format(new Date(iso));
