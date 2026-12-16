@@ -134,7 +134,7 @@ export default function App() {
         }
 
         loadGarden();
-        const interval = setInterval(() => loadGarden(null, true), 15000);
+        const interval = setInterval(() => loadGarden(null, true), 4000);
         return () => clearInterval(interval);
     }, [user, isSuperAdmin, saPage, selectedDeviceId]);
 

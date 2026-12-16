@@ -203,6 +203,7 @@ export default function UserHomePage({ garden, onRefresh, onNavigate }) {
                 text: res.message || `${item.label} berhasil ${!isOn ? 'dinyalakan' : 'dimatikan'}.`,
             });
             onRefresh();
+            setTimeout(() => onRefresh(), 2000);
         } catch (err) {
             setManualFeedback({
                 type: 'error',
