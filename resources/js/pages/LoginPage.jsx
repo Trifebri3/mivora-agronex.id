@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowRight, Lock, Mail, ShieldCheck, Sprout, User } from 'lucide-react';
+import { ArrowRight, Lock, Mail, Sprout } from 'lucide-react';
 import { apiRequest, setToken } from '../lib/api';
 
 export default function LoginPage({ onSuccess }) {
-    const [email, setEmail] = useState('user001@agronex.id');
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -20,19 +20,9 @@ export default function LoginPage({ onSuccess }) {
             setToken(res.token);
             onSuccess(res.user);
         } catch (err) {
-            setError(err.message || 'Gagal masuk. Periksa kembali kredensial Anda.');
+            setError(err.message || 'Gagal masuk. Periksa kembali email dan kata sandi Anda.');
         } finally {
             setLoading(false);
-        }
-    };
-
-    const fillAccount = (which) => {
-        if (which === 'super_admin') {
-            setEmail('admin@agronex.id');
-            setPassword('agronex2026');
-        } else {
-            setEmail('user001@agronex.id');
-            setPassword('mivora2026');
         }
     };
 
@@ -44,10 +34,10 @@ export default function LoginPage({ onSuccess }) {
                         <img src="/logoagronex.png" alt="AGRONEX Nusantara" className="h-12 w-auto object-contain mb-4" />
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f4f7ef] border border-[#dce6cd] text-xs font-bold text-[#5c7335] tracking-wide mb-2">
                             <Sprout className="w-3.5 h-3.5" />
-                            MIVORA MULTI-USER PLATFORM
+                            AGRONEX MIVORA PLATFORM
                         </div>
                         <p className="text-sm text-[#596654]">
-                            Setiap role masuk ke dashboard dan ruang file proyek yang terisolasi.
+                            Masuk untuk mengelola kebun pintar microgreen Anda.
                         </p>
                     </div>
 
@@ -65,6 +55,8 @@ export default function LoginPage({ onSuccess }) {
                                 <input
                                     type="email"
                                     required
+                                    autoComplete="email"
+                                    placeholder="nama@email.com"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#dce4d3] bg-[#fbfcf9] text-sm focus:bg-white focus:outline-none focus:border-[#5c7335]"
@@ -79,6 +71,8 @@ export default function LoginPage({ onSuccess }) {
                                 <input
                                     type="password"
                                     required
+                                    autoComplete="current-password"
+                                    placeholder="Masukkan kata sandi"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#dce4d3] bg-[#fbfcf9] text-sm focus:bg-white focus:outline-none focus:border-[#5c7335]"
@@ -95,30 +89,6 @@ export default function LoginPage({ onSuccess }) {
                             <ArrowRight className="w-4 h-4" />
                         </button>
                     </form>
-
-                    <div className="mt-6 pt-5 border-t border-[#eef2ea]">
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7a8775] mb-2.5 text-center">
-                            Pilih Akses Akun
-                        </div>
-                        <div className="grid grid-cols-2 gap-2.5">
-                            <button
-                                type="button"
-                                onClick={() => fillAccount('user001')}
-                                className="flex flex-col items-center gap-1 py-2.5 px-3 rounded-xl border border-[#dce4d3] bg-[#f8faf6] hover:border-[#5c7335] text-xs font-bold text-[#3d4d23]"
-                            >
-                                <User className="w-4 h-4 text-[#5c7335]" />
-                                User 001 (Alat 1)
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => fillAccount('super_admin')}
-                                className="flex flex-col items-center gap-1 py-2.5 px-3 rounded-xl border border-[#dce4d3] bg-[#f8faf6] hover:border-[#5c7335] text-xs font-bold text-[#3d4d23]"
-                            >
-                                <ShieldCheck className="w-4 h-4 text-[#5c7335]" />
-                                Super Admin
-                            </button>
-                        </div>
-                    </div>
                 </div>
 
                 <div className="mt-5 text-center text-xs text-[#6a7765]">
