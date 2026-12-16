@@ -1,0 +1,24 @@
+{
+  "name": "AGRONEX MIVORA — Intelligent Microgreen Cultivation",
+  "short_name": "MIVORA",
+  "description": "Intelligent Microgreen Cultivation System by AGRONEX Nusantara. Grow More. Waste Less.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#5c7335",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logoagronex.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+

@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-brand-50: #f4f7ef;
+    --color-brand-100: #e6eedb;
+    --color-brand-200: #ceddb9;
+    --color-brand-300: #aec68e;
+    --color-brand-400: #87a65e;
+    --color-brand-500: #5c7335;
+    --color-brand-600: #4c602b;
+    --color-brand-700: #3d4d23;
+    --color-brand-800: #323f1e;
+    --color-brand-900: #293419;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        background-color: #f8faf6;
+        color: #1a2417;
+    }
+
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+/* Accessible large text mode for elderly / general users */
+.mivora-text-large {
+    font-size: 18px;
+}
+.mivora-text-large .text-xs {
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+.mivora-text-large .text-sm {
+    font-size: 1.05rem;
+    line-height: 1.5;
+}
+.mivora-text-large .text-base {
+    font-size: 1.15rem;
+    line-height: 1.55;
+}
+
+/* Subtle clean scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #f4f7ef;
+}
+::-webkit-scrollbar-thumb {
+    background: #c7d4b4;
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #5c7335;
+}
