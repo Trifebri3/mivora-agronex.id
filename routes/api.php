@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\V1\RecommendationController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SuperAdminController;
 use App\Http\Controllers\Api\V1\WhatsAppBotController;
+use App\Modules\Ahead\Controllers\AheadController;
+use App\Modules\Ahead\Controllers\ResearchController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -30,14 +32,14 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
 
     // Device IoT Ingestion Endpoints (ESP8266 -> Laravel API, auth via X-Device-Token)
-    Route::middleware(['auth.device', 'throttle:120,1'])->group(function () {
+    Route::middleware(['auth.device', 'throttle:600,1'])->group(function () {
         Route::post('/devices/{device_id}/telemetry', [DeviceIngestionController::class, 'telemetry']);
         Route::post('/devices/{device_id}/heartbeat', [DeviceIngestionController::class, 'heartbeat']);
         Route::get('/devices/{device_id}/commands/pending', [DeviceIngestionController::class, 'pendingCommands']);
     });
 
     // Command ACK (device auth verified inside controller by command_id -> device token)
-    Route::post('/commands/{command_id}/ack', [DeviceIngestionController::class, 'ackCommand'])->middleware('throttle:120,1');
+    Route::post('/commands/{command_id}/ack', [DeviceIngestionController::class, 'ackCommand'])->middleware('throttle:600,1');
 
     // Public WhatsApp Gateway Webhook (Fonnte / Wablas / Meta Cloud API -> Bot AGRONEX)
     Route::post('/webhooks/whatsapp', [WhatsAppBotController::class, 'webhook'])->middleware('throttle:60,1');
@@ -72,6 +74,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/devices/{device_id}/events', [DeviceController::class, 'events']);
         Route::get('/devices/{device_id}/commands', [DeviceController::class, 'commands']);
         Route::post('/devices/{device_id}/commands', [DeviceController::class, 'issueCommand']);
+        // AHEAD Section 7.2: Server-Sent Events live stream (strictly scoped by device ownership)
+        Route::get('/devices/{device_id}/stream', [AheadController::class, 'streamDevice']);
 
         // Trays, Crop Profiles & Cultivations
         Route::get('/trays', [CultivationController::class, 'trays']);
@@ -160,6 +164,32 @@ Route::prefix('v1')->group(function () {
                 Route::post('/ai/models/{model_id}/{action}', [AiLabController::class, 'modelAction']);
                 Route::post('/ai/run-sandbox', [AiLabController::class, 'runInferenceSandbox']);
                 Route::get('/ai/evaluations/export', [AiLabController::class, 'exportEvaluations']);
+            });
+
+            // =========================================================================
+            // AGRONEX AHEAD & APADES PERFORMANCE RESEARCH LAB (Super Admin Only)
+            // =========================================================================
+            Route::prefix('ahead')->group(function () {
+                Route::get('/config', [AheadController::class, 'getConfig']);
+                Route::post('/config', [AheadController::class, 'updateConfig']);
+                Route::get('/status', [AheadController::class, 'status']);
+                Route::get('/metrics', [AheadController::class, 'metrics']);
+                Route::post('/enable', [AheadController::class, 'enable']);
+                Route::post('/disable', [AheadController::class, 'disable']);
+            });
+
+            Route::prefix('research')->group(function () {
+                Route::get('/experiments', [ResearchController::class, 'listExperiments']);
+                Route::post('/experiments', [ResearchController::class, 'storeExperiment']);
+                Route::get('/experiments/{id}', [ResearchController::class, 'showExperiment']);
+                Route::post('/runs', [ResearchController::class, 'storeRun']);
+                Route::get('/runs/{id}', [ResearchController::class, 'showRun']);
+                Route::post('/communication-logs', [ResearchController::class, 'ingestCommunicationLogs']);
+                Route::post('/network-metrics', [ResearchController::class, 'ingestNetworkMetrics']);
+                Route::post('/algorithm-logs', [ResearchController::class, 'ingestAlgorithmLogs']);
+                Route::get('/performance', [ResearchController::class, 'performance']);
+                Route::get('/comparison', [ResearchController::class, 'comparison']);
+                Route::get('/export', [ResearchController::class, 'exportDataset']);
             });
 
             // Backward-compatible /admin/* aliases

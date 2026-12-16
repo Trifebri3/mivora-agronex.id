@@ -16,6 +16,7 @@ import SuperAdminApiPage from './pages/superadmin/SuperAdminApiPage';
 import SuperAdminUsersPage from './pages/superadmin/SuperAdminUsersPage';
 import SuperAdminDataPage from './pages/superadmin/SuperAdminDataPage';
 import SuperAdminAiLabPage from './pages/superadmin/SuperAdminAiLabPage';
+import SuperAdminAheadLabPage from './pages/superadmin/SuperAdminAheadLabPage';
 import SuperAdminGovernancePage from './pages/superadmin/SuperAdminGovernancePage';
 import { apiRequest, getSavedDeviceId, getToken, saveDeviceId, setToken } from './lib/api';
 
@@ -236,6 +237,8 @@ export default function App() {
                     return <SuperAdminDataPage refreshSignal={saRefreshSignal} />;
                 case 'sa-ai-lab':
                     return <SuperAdminAiLabPage refreshSignal={saRefreshSignal} />;
+                case 'sa-ahead':
+                    return <SuperAdminAheadLabPage refreshSignal={saRefreshSignal} />;
                 case 'sa-governance':
                     return <SuperAdminGovernancePage refreshSignal={saRefreshSignal} />;
                 case 'sa-live':

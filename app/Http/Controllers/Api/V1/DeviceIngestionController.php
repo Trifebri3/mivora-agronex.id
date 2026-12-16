@@ -9,26 +9,31 @@ use App\Models\CommandAcknowledgement;
 use App\Models\Device;
 use App\Models\DeviceEvent;
 use App\Models\TelemetryReading;
+use App\Modules\Ahead\Services\DeltaEncoderService;
 use App\Services\AdvisoryEngineService;
 use App\Services\AuditService;
 use App\Services\SafetyInterlockService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class DeviceIngestionController extends Controller
 {
     public function __construct(
-        private readonly AdvisoryEngineService $advisoryEngine
+        private readonly AdvisoryEngineService $advisoryEngine,
+        private readonly DeltaEncoderService $deltaEncoder
     ) {}
 
     /**
      * Ingest telemetry from ESP8266 (supports both Section 12.3 full schema,
-     * compact ESP payload, and batched offline queue).
+     * compact ESP payload, AHEAD delta-encoded frames, and batched offline queue).
      */
     public function telemetry(Request $request, string $device_id): JsonResponse
     {
+        $reqStart = microtime(true);
+
         /** @var Device $device */
         $device = $request->attributes->get('device');
 
@@ -38,6 +43,8 @@ class DeviceIngestionController extends Controller
 
         $accepted = 0;
         $duplicates = 0;
+        $deltaDecoded = 0;
+        $resyncRequired = false;
         $latestReadingModel = null;
 
         $activeCultivation = $device->cultivations()
@@ -56,6 +63,16 @@ class DeviceIngestionController extends Controller
                 $duplicates++;
 
                 continue;
+            }
+
+            // AHEAD Section 5.2: Reconstruct delta telemetry from device baseline (backward-compatible)
+            $deltaResult = $this->deltaEncoder->expandIfDelta($device, $item);
+            $item = $deltaResult['item'];
+            if ($deltaResult['was_delta']) {
+                $deltaDecoded++;
+            }
+            if ($deltaResult['resync_required']) {
+                $resyncRequired = true;
             }
 
             $parsed = $this->normalizePayload($item);
@@ -100,6 +117,17 @@ class DeviceIngestionController extends Controller
                 'device_at' => $deviceAt ?? now(),
                 'received_at' => now(),
             ]);
+
+            // Keep in-memory baseline updated so sequential deltas inside one batch chain cleanly
+            $device->latest_readings = [
+                'solution_ph' => ['value' => $reading->ph, 'unit' => 'pH', 'quality' => $reading->sensor_quality['ph'] ?? 'valid'],
+                'solution_tds' => ['value' => $reading->tds_ppm, 'unit' => 'ppm', 'quality' => $reading->sensor_quality['tds'] ?? 'valid'],
+                'solution_ec' => ['value' => $reading->ec_us_cm, 'unit' => 'uS/cm', 'quality' => $reading->sensor_quality['tds'] ?? 'valid'],
+                'water_temperature' => ['value' => $reading->water_temp_c, 'unit' => 'degC', 'quality' => $reading->sensor_quality['water_temp'] ?? 'valid'],
+                'air_temperature' => ['value' => $reading->air_temp_c, 'unit' => 'degC', 'quality' => $reading->sensor_quality['air_temp'] ?? 'valid'],
+                'air_humidity' => ['value' => $reading->humidity_pct, 'unit' => '%RH', 'quality' => $reading->sensor_quality['humidity'] ?? 'valid'],
+                'light_intensity' => ['value' => $reading->light_lux, 'unit' => 'lux', 'quality' => $reading->sensor_quality['light'] ?? 'valid'],
+            ];
 
             $accepted++;
             $latestReadingModel = $reading;
@@ -154,6 +182,17 @@ class DeviceIngestionController extends Controller
         }
 
         $pendingCommands = $this->fetchAndMarkPendingCommands($device);
+        $backendMs = round((microtime(true) - $reqStart) * 1000, 3);
+
+        // Passive AHEAD config version lookup (never breaks operational path if table absent)
+        $aheadConfigVer = 1;
+        try {
+            $aheadCfg = DB::table('ahead_configs')->where('scope', 'global')->first();
+            if ($aheadCfg) {
+                $aheadConfigVer = (int) $aheadCfg->config_version;
+            }
+        } catch (\Throwable) {
+        }
 
         ApiRequestLog::create([
             'device_id' => $device->id,
@@ -161,9 +200,14 @@ class DeviceIngestionController extends Controller
             'method' => 'POST',
             'endpoint' => "/api/v1/devices/{$device->device_id}/telemetry",
             'status_code' => 200,
-            'latency_ms' => 15,
+            'latency_ms' => (int) max(1, round($backendMs)),
             'ip_address' => $request->ip(),
-            'request_summary' => ['accepted' => $accepted, 'duplicates' => $duplicates, 'owner_user_id' => $device->owner_user_id],
+            'request_summary' => [
+                'accepted' => $accepted,
+                'duplicates' => $duplicates,
+                'delta_decoded' => $deltaDecoded,
+                'owner_user_id' => $device->owner_user_id,
+            ],
             'response_summary' => ['ok' => true, 'pending_commands' => count($pendingCommands)],
             'created_at' => now(),
         ]);
@@ -174,9 +218,13 @@ class DeviceIngestionController extends Controller
             'mapped_owner_user_id' => $device->owner_user_id,
             'accepted' => $accepted,
             'duplicates' => $duplicates,
+            'delta_frames_decoded' => $deltaDecoded,
+            'resync_required' => $resyncRequired,
+            'backend_processing_ms' => $backendMs,
             'server_time' => now()->toIso8601String(),
             'config_version' => $device->latestConfiguration?->config_version ?? 1,
             'cloud_config_version' => $device->latestConfiguration?->config_version ?? 1,
+            'ahead_config_version' => $aheadConfigVer,
             'automation_mode' => $device->automation_mode,
             'pending_commands' => $pendingCommands,
         ]);

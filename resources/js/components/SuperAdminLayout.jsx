@@ -13,6 +13,7 @@ import {
     Users,
     Webhook,
     X,
+    Zap,
 } from 'lucide-react';
 
 const SUPER_ADMIN_NAV = [
@@ -22,6 +23,7 @@ const SUPER_ADMIN_NAV = [
     { id: 'sa-users', label: 'User Management', short: 'Users', icon: Users },
     { id: 'sa-data', label: 'Data TA & AI Analytics', short: 'Data TA', icon: Database },
     { id: 'sa-ai-lab', label: 'AI Intelligence Lab', short: 'AI Lab', icon: BrainCircuit },
+    { id: 'sa-ahead', label: 'AHEAD Research Lab', short: 'AHEAD', icon: Zap },
     { id: 'sa-governance', label: 'Project Files & Audit', short: 'Audit', icon: FolderLock },
     { id: 'sa-live', label: 'Inspeksi Unit Live', short: 'Live', icon: Radio },
 ];
